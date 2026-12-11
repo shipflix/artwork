@@ -23,11 +23,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Test tile-only publishing
         run: python3 -m unittest discover -s tests -p test_streaming_patch.py -v
+      - name: Test search and selection preferences
+        run: node tests/test_selection.cjs
       - name: Retrieve latest successful published release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --branch main --status success --limit 30 --json databaseId,workflowName --jq '[.[] | select(.workflowName == "Refresh artwork daily" or .workflowName == "Publish streaming tiles and gallery" or .workflowName == "Refresh top Discover artwork" or .workflowName == "Refresh category wallpapers")][0].databaseId')
+          # The catch-up schedule can succeed without publishing a new bundle.
+          candidates=$(gh run list --repo "$GITHUB_REPOSITORY" --branch main --status success --limit 30 --json databaseId,workflowName --jq '.[] | select(.workflowName == "Refresh artwork daily" or .workflowName == "Publish streaming tiles and gallery" or .workflowName == "Refresh top Discover artwork" or .workflowName == "Refresh category wallpapers") | .databaseId')
+          run_id=''
+          for candidate in $candidates; do
+            artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate/artifacts" --jq '.artifacts[] | select(.name == "github-pages" and .expired == false) | .id')
+            if [ -n "$artifact" ]; then
+              run_id=$candidate
+              break
+            fi
+          done
           test -n "$run_id" && test "$run_id" != null
           gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name github-pages --dir previous
           mkdir _site

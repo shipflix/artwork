@@ -86,6 +86,8 @@ class UpstreamUpdateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp)
             write_site(site, catalog, {'tiles': []}, 'https://shipflix.github.io/artwork', catalog)
+            public = json.loads((site / 'catalogue.json').read_text())
+            self.assertEqual({r['key'] for r in public if r['isNew']}, keys)
             full = json.loads((site / 'downloads/complete.json').read_text())
             recommended = json.loads((site / 'downloads/recommended.json').read_text())
             self.assertEqual(len(full), 24)

@@ -4,6 +4,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 
 def write_site(site,catalog,manifest,base_url,selected):
+ latest_path=ROOT/'data/catalogue-update.json'
+ new_keys=set(json.loads(latest_path.read_text()).get('addedFolderKeys',[])) if latest_path.exists() else set()
  hidden=set(json.loads((ROOT/'data/publication.json').read_text()).get('hiddenCategories',[]))
  selected=[r for r in selected if r['category'] not in hidden]
  # Keep retired artwork URLs available while removing shelves from public imports.
@@ -26,7 +28,7 @@ def write_site(site,catalog,manifest,base_url,selected):
  for shelf in full:
   key=next(r['key'].split('--')[0] for r in catalog if r['category']==shelf['title']);(downloads/(key+'.json')).write_text(compact([shelf]))
  # Releasable public catalogue; never expose personal exports or API credentials.
- (site/'manifest.json').write_text(compact(manifest));(site/'catalogue.json').write_text(compact([{'id':r['id'],'key':r['key'],'title':r['title'],'category':r['category'],'style':r['style'],'recommended':r['recommended']} for r in selected]));(site/'status.json').write_text(compact({k:v for k,v in manifest.items() if k!='tiles'}))
+ (site/'manifest.json').write_text(compact(manifest));(site/'catalogue.json').write_text(compact([{'id':r['id'],'key':r['key'],'title':r['title'],'category':r['category'],'style':r['style'],'recommended':r['recommended'],'isNew':r['key'] in new_keys} for r in selected]));(site/'status.json').write_text(compact({k:v for k,v in manifest.items() if k!='tiles'}))
  notes=f'''Shipflix — independent artwork remix for Kaptain (https://kaptain.stream/)-style collections in Strand - Media Hub.
 Shipflix provides artwork and browsing shelves only. It does not host or supply movies, TV episodes or playback streams. Use your own media and services you are authorised to access.
 Import only the categories you want. Back up Settings > Shelves > Copy to Clipboard first.
@@ -39,7 +41,7 @@ Films, artwork, logos and trademarks belong to their respective owners. Metadata
 '''
  (downloads/'READ-ME-FIRST.txt').write_text(notes)
  shutil.copyfile(ROOT/'assets/tmdb-logo.svg',site/'tmdb-logo.svg')
- version=hashlib.sha256(((site/'catalogue.json').read_text()+(downloads/'complete.json').read_text()).encode()).hexdigest()[:16]
+ version=hashlib.sha256(((site/'catalogue.json').read_text()+(downloads/'complete.json').read_text()+(ROOT/'static/index.html').read_text()+(ROOT/'static/selection.js').read_text()).encode()).hexdigest()[:16]
  page=(ROOT/'static/index.html').read_text().replace('__COLLECTION_VERSION__',version);(site/'index.html').write_text(page)
 
  shutil.copyfile(ROOT/'static/selection.js',site/'selection.js')
