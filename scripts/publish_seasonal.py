@@ -14,7 +14,7 @@ def publish(site):
     catalog = json.loads((ROOT / 'data/catalog.json').read_text())['folders']
     curated = json.loads((ROOT / 'data/curated.json').read_text())
     recipes = [r for r in catalog if r['category'] == 'Seasonal']
-    assert len(recipes) == 3
+    assert len(recipes) == 10
     keys = {r['key'] for r in recipes}
     previous = {r['key']: r for r in manifest['tiles']}
     used_ids = {(t['type'], t['id']) for r in manifest['tiles'] if r['key'] not in keys

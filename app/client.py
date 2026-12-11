@@ -56,7 +56,9 @@ class Client:
   maps={'genres':'with_genres','excludeGenres':'without_genres','keywords':'with_keywords','excludeKeywords':'without_keywords','companies':'with_companies','networks':'with_networks','watchProviders':'with_watch_providers','watchRegion':'watch_region','originalLanguage':'with_original_language','originCountry':'with_origin_country','voteCountGte':'vote_count.gte','voteAverageGte':'vote_average.gte','cast':'with_cast','crew':'with_crew'}
   for key,dest in maps.items():
    v=value.get(key)
-   if v not in [None,'',[]]:p[dest]='|'.join(map(str,v)) if isinstance(v,list) else v
+   if v not in [None,'',[]]:
+    joiner=',' if (key=='genres' and value.get('genresMatchAny') is False) or (key=='keywords' and value.get('keywordsMatchAll') is True) else '|'
+    p[dest]=joiner.join(map(str,v)) if isinstance(v,list) else v
   datekey='first_air_date' if typ=='tv' else 'primary_release_date';p[datekey+'.lte']=str(self.today)
   for key,dest in [('releaseDateGte',datekey+'.gte'),('releaseDateLte',datekey+'.lte'),('year','first_air_date_year' if typ=='tv' else 'primary_release_year')]:
    if value.get(key):p[dest]=min(value[key],str(self.today)) if key=='releaseDateLte' else value[key]

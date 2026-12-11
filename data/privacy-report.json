@@ -1,6 +1,6 @@
 {
-  "folders": 784,
-  "shelves": 18,
+  "folders": 928,
+  "shelves": 25,
   "removedUnsupportedOrPersonalAddonSources": 41,
   "personalServerSourcesIncluded": false,
   "originalFolderCounts": {
@@ -23,5 +23,33 @@
     "Streaming Services": 22,
     "Networks": 80
   },
-  "estimatedCompactFullImportBytes": 977977
+  "estimatedCompactFullImportBytes": 1136682,
+  "currentFolderCounts": {
+    "Spotlight": 8,
+    "Discover": 7,
+    "Genres": 25,
+    "Seasonal": 10,
+    "Moods & Vibes": 10,
+    "Based on": 12,
+    "Film Collections": 255,
+    "Actors": 160,
+    "Legendary Directors": 84,
+    "Studios": 20,
+    "By Decade": 8,
+    "Anime": 6,
+    "Awards": 3,
+    "International Cinema": 65,
+    "Documentaries": 7,
+    "Kids and Family": 6,
+    "Reality TV": 6,
+    "Streaming Services": 22,
+    "Networks": 80,
+    "Themes & Subgenres": 25,
+    "Settings & Worlds": 17,
+    "Cinematographers": 24,
+    "Film Composers": 26,
+    "Screenwriters": 22,
+    "Horror Vault": 20
+  },
+  "latestUpstreamUpdate": "2026-12-12"
 }
