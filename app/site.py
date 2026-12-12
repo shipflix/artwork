@@ -41,7 +41,8 @@ Films, artwork, logos and trademarks belong to their respective owners. Metadata
 '''
  (downloads/'READ-ME-FIRST.txt').write_text(notes)
  shutil.copyfile(ROOT/'assets/tmdb-logo.svg',site/'tmdb-logo.svg')
- version=hashlib.sha256(((site/'catalogue.json').read_text()+(downloads/'complete.json').read_text()+(ROOT/'static/index.html').read_text()+(ROOT/'static/selection.js').read_text()).encode()).hexdigest()[:16]
+ version=hashlib.sha256(((site/'catalogue.json').read_text()+(downloads/'complete.json').read_text()+(ROOT/'static/index.html').read_text()+(ROOT/'static/selection.js').read_text()+(ROOT/'static/site.css').read_text()).encode()).hexdigest()[:16]
  page=(ROOT/'static/index.html').read_text().replace('__COLLECTION_VERSION__',version);(site/'index.html').write_text(page)
 
  shutil.copyfile(ROOT/'static/selection.js',site/'selection.js')
+ shutil.copyfile(ROOT/'static/site.css',site/'site.css')
