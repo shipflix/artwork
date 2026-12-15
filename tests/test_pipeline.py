@@ -82,14 +82,16 @@ class PipelineTests(unittest.TestCase):
     return {'cast':[{'id':i,'media_type':'movie','title':str(i),'poster_path':f'/{i}.jpg','release_date':'2020-01-01'} for i in range(30)]}
    with patch.object(c,'api',side_effect=api):
     items,_=c.folder({'category':'Actors','title':'Example Actor','sources':[]});self.assertEqual(len(items),30)
- def test_spotlight_is_retired_from_public_selection_and_exports(self):
+ def test_spotlight_is_available_as_an_optional_public_shelf(self):
   with tempfile.TemporaryDirectory() as tmp:
    out=Path(tmp);(out/'downloads').mkdir();(out/'downloads/spotlight.json').write_text('old export')
    manifest={'tiles':[{'key':'spotlight--the-saga','tile':'images/spotlight--the-saga.webp'}]}
    write_site(out,self.catalog,manifest,'https://example.test/artwork',self.catalog)
-   public=json.loads((out/'catalogue.json').read_text());self.assertEqual(len(public),920)
-   self.assertNotIn('Spotlight',{r['category'] for r in public});self.assertFalse((out/'downloads/spotlight.json').exists())
-   full=json.loads((out/'downloads/complete.json').read_text());self.assertEqual(len(full),24);self.assertNotIn('Spotlight',{s['title'] for s in full})
+   public=json.loads((out/'catalogue.json').read_text());self.assertEqual(len(public),928)
+   self.assertIn('Spotlight',{r['category'] for r in public});self.assertTrue((out/'downloads/spotlight.json').exists())
+   spotlight=json.loads((out/'downloads/spotlight.json').read_text());self.assertEqual(len(spotlight),1);self.assertEqual(len(spotlight[0]['source']['group']['_0']['contentSources']),8)
+   self.assertFalse(any(r['recommended'] for r in public if r['category']=='Spotlight'))
+   full=json.loads((out/'downloads/complete.json').read_text());self.assertEqual(len(full),25);self.assertIn('Spotlight',{s['title'] for s in full})
    self.assertEqual(json.loads((out/'manifest.json').read_text()),manifest)
  def test_sensitive_source_rejected(self):
   r=copy.deepcopy(self.catalog[0]);r['sources']=[{'mediaServer':{'_0':{'token':'secret'}}}]
@@ -149,20 +151,21 @@ class PipelineTests(unittest.TestCase):
  def test_import_urls_are_stable_and_recommended_pack_has_163_folders(self):
   with tempfile.TemporaryDirectory() as tmp:
    out=Path(tmp);write_site(out,self.catalog,{'tiles':[],'builtAt':'test','preview':True},'https://example.test/artwork',self.catalog)
-   full=json.loads((out/'downloads/complete.json').read_text());small=json.loads((out/'downloads/recommended.json').read_text());folders=[f for s in full for f in s['source']['group']['_0']['contentSources']];self.assertEqual(len(folders),920);self.assertEqual(sum(len(s['source']['group']['_0']['contentSources']) for s in small),163)
+   full=json.loads((out/'downloads/complete.json').read_text());small=json.loads((out/'downloads/recommended.json').read_text());folders=[f for s in full for f in s['source']['group']['_0']['contentSources']];self.assertEqual(len(folders),928);self.assertEqual(sum(len(s['source']['group']['_0']['contentSources']) for s in small),163)
    for f in folders:
     self.assertIn(f['tileShape'],{'wide','poster','square'});self.assertIs(f['showsSourceRows'],True)
     self.assertTrue(f['coverImageURL'].startswith('https://example.test/artwork/images/'));self.assertNotIn('?',f['coverImageURL']);self.assertNotIn('__BASE_URL__',f['backgroundImageURL'])
  def test_all_hosted_imports_hide_folder_titles_by_default(self):
   with tempfile.TemporaryDirectory() as tmp:
    out=Path(tmp);write_site(out,self.catalog,{'tiles':[],'builtAt':'test','preview':True},'https://example.test/artwork',self.catalog)
-   files=list((out/'downloads').glob('*.json'));self.assertEqual(len(files),26)
+   files=list((out/'downloads').glob('*.json'));self.assertEqual(len(files),27)
    for path in files:
     rows=json.loads(path.read_text());self.assertTrue(rows,path.name)
     self.assertTrue(all(row['source']['group']['_0']['hideTitle'] is True for row in rows),path.name)
  def test_failed_initial_build_does_not_replace_previous_output(self):
   class FailingClient:
    def folder(self,*args,**kwargs):raise SourceUnavailable('offline')
+   def api(self,*args,**kwargs):raise SourceUnavailable('offline')
   with tempfile.TemporaryDirectory() as tmp:
    root=Path(tmp);output=root/'site';output.mkdir();(output/'sentinel.txt').write_text('last good build');key=self.catalog[0]['key']
    with patch.object(build,'Client',FailingClient),patch.object(build,'STATE',root/'state'),patch('sys.argv',['build','--output',str(output),'--base-url','https://example.test/artwork','--only',key]):

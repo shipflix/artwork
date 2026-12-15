@@ -22,7 +22,7 @@ For Apple TV, enable Strand’s iCloud sync on both devices using the same Apple
 
 ## What’s included
 
-920 folders across 24 shelf categories, including all 22 streaming services and 80 networks. The Recommended selection has 163 folders, including a starter selection of 20 networks. Expand Networks to choose from all 80. Seasonal now includes 10 holiday and seasonal folders. Themes & Subgenres, Settings & Worlds, Horror Vault, Cinematographers, Film Composers and Screenwriters are also available. These additions are optional and are not included in Recommended. Larger selections may exceed Strand’s iCloud storage allowance; the website shows your import size before importing.
+928 folders across 25 shelf categories, including all 22 streaming services and 80 networks. The Recommended selection has 163 folders, including a starter selection of 20 networks. Expand Networks to choose from all 80. Spotlight is back as an optional shelf, with eight rotating public lists checked daily and matching artwork generated from their current contents. Seasonal now includes 10 holiday and seasonal folders. Themes & Subgenres, Settings & Worlds, Horror Vault, Cinematographers, Film Composers and Screenwriters are also available. These additions are optional and are not included in Recommended. Larger selections may exceed Strand’s iCloud storage allowance; the website shows your import size before importing.
 
 ## Artwork updates
 
@@ -30,7 +30,7 @@ Shipflix generates fresh artwork daily at the same image URLs, so poster stacks 
 
 We hope Strand will support automatic image refresh in a future update, but there is no confirmed release date. [Support the feature request on Discord](https://discord.com/channels/1476738927707557981/1561199292989968396).
 
-Anime character tiles rotate weekly through a prepared collection, changing on Mondays in Melbourne. Their image URLs, typography and charcoal backgrounds stay the same. Logos and selected scene artwork stay fixed. If a refresh fails, the previous artwork remains available.
+Anime character tiles rotate weekly through a prepared collection, changing on Mondays in Melbourne. Their image URLs, typography and charcoal backgrounds stay the same. Curated logos and preset scene artwork stay fixed. If a refresh fails, the previous artwork remains available.
 
 ## Credits and usage
 

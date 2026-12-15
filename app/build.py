@@ -12,7 +12,7 @@ def say(s):
  with PRINT:print(s,flush=True)
 def load(path,default=None):return json.loads(path.read_text()) if path.exists() else default
 
-def assign_stacks(records):
+def _assign_unique_stacks(records):
  """Exact maximum matching prevents repeats of title or artwork across every stack."""
  from collections import deque
  exclusions=load(ROOT/'data/stack-exclusions.json',{})
@@ -52,6 +52,28 @@ def assign_stacks(records):
   target=next(e[0]-1-n for e in graph[1+i] if 1+n<=e[0]<sink and e[2]==0);chosen[r['key']][pos]=next(t for t in r['titles'] if resource[(t['type'],t['id'])]==target)
  values=[t for ts in chosen.values() for t in ts];assert len(values)==len({(t['type'],t['id']) for t in values})==len({t['poster_path'] for t in values});return chosen
 
+def assign_stacks(records,reserved_titles=()):
+ # Core covers retain their unique allocation. Rotating Spotlights may be small
+ # or overlap with other shelves; use a matching scene when no distinct stack fits.
+ held=[r for r in records if r.get('category')=='Spotlight' and r.get('_retainSpotlight')]
+ reserved_titles=list(reserved_titles)+[t for r in held for t in r['_spotlightPrevious'].get('tileTitles',[])]
+ held_ids={(t['type'],t['id']) for t in reserved_titles};held_paths={t['poster_path'] for t in reserved_titles}
+ core=[{**r,'titles':[t for t in r['titles'] if (t['type'],t['id']) not in held_ids and t['poster_path'] not in held_paths]} for r in records if r.get('category')!='Spotlight']
+ chosen=_assign_unique_stacks(core)
+ chosen.update((r['key'],r['_spotlightPrevious']['tileTitles']) for r in held if r['_spotlightPrevious'].get('tileTitles'))
+ used_ids={(t['type'],t['id']) for t in reserved_titles}
+ used_paths={t['poster_path'] for t in reserved_titles}
+ for ts in chosen.values():
+  used_ids.update((t['type'],t['id']) for t in ts);used_paths.update(t['poster_path'] for t in ts)
+ slots=[r for r in records if r.get('category')=='Spotlight' and not r.get('_retainSpotlight')]
+ slots.sort(key=lambda r:(len(r['titles']),r['key']))
+ for r in slots:
+  available=[t for t in r['titles'] if (t['type'],t['id']) not in used_ids and t['poster_path'] not in used_paths]
+  if len(available)<3:r['style']='scene';continue
+  r['style']='stack';chosen[r['key']]=available[:3]
+  used_ids.update((t['type'],t['id']) for t in available[:3]);used_paths.update(t['poster_path'] for t in available[:3])
+ return chosen
+
 def safe_catalog(catalog):
  """Publishing is allowlisted: no media-server, add-on, token or private account data."""
  allowed={'tmdbDiscover','tmdbCollection','tmdbList','traktList'}
@@ -83,6 +105,9 @@ def photographic_tile(title,image,out):
  tile.paste(photo,(1150,0),mask.resize(photo.size,Image.Resampling.BICUBIC));art.draw_title(tile,'Based on',title);art.write_tile(tile,out)
 
 def prepare(recipe,client,seed,previous):
+ if recipe['category']=='Spotlight':
+  from .spotlight import prepare as spotlight_prepare
+  return spotlight_prepare(recipe,client,previous)
  data=copy.deepcopy(recipe);data['notes']=[]
  try:items,notes=client.folder(recipe,seed);data.update(titles=items,notes=notes)
  except SourceUnavailable:
@@ -121,8 +146,15 @@ def render_background(recipe,client,out,hero=None):
  return 'cinematic backdrop (franchise)' if recipe['category']=='Film Collections' and recipe['style']=='franchise' else 'cinematic backdrop (small source selection)'
 
 def render_record(r,client,chosen,curated,site,previous_site):
- images=site/'images';images.mkdir(exist_ok=True);tile=images/(r['key']+'.webp');wall=images/(r['key']+'-background.webp');group,title=r['category'],r['title'];entry={};hero=None
+ images=site/'images';images.mkdir(exist_ok=True)
+ if r['category']=='Spotlight' and r.get('_retainSpotlight'):
+  from .spotlight import retain
+  return retain(r,site,previous_site,'source-unavailable')
+ tile=images/(r['key']+'.webp');wall=images/(r['key']+'-background.webp');group,title=r['category'],r['title'];entry={};hero=None
  try:
+  if group=='Spotlight':
+   from .spotlight import validate_membership
+   validate_membership(r,chosen.get(r['key'],[]))
   required={t['poster_path'] for t in r['titles'][:23]+chosen.get(r['key'],[])}
   with cf.ThreadPoolExecutor(max_workers=4) as pool:list(pool.map(client.image,required))
   if r['style']=='stack':art.stack_tile(group,title,chosen[r['key']],tile)
@@ -144,6 +176,9 @@ def render_record(r,client,chosen,curated,site,previous_site):
   for path in [tile,wall]:
    with Image.open(path) as im:im.verify()
  except Exception:
+  if group=='Spotlight':
+   from .spotlight import retain
+   return retain(r,site,previous_site,'render-failed')
   # No blank or broken replacement: preserve both last-good images together.
   for path in [tile,wall]:
    old=previous_site/'images'/path.name
@@ -152,6 +187,7 @@ def render_record(r,client,chosen,curated,site,previous_site):
   r['notes'].append('Rendering or image fetch failed; both last-good images retained.');background_style='retained last-good artwork'
  with Image.open(tile) as im:dimensions=list(im.size)
  result={'id':r['id'],'key':r['key'],'title':title,'category':group,'recommended':r['recommended'],'style':r['style'],'tile':'images/'+tile.name,'wallpaper':'images/'+wall.name,'tileDimensions':dimensions,'backgroundStyle':background_style,'tileTitles':chosen.get(r['key'],[]),'titles':r['titles'],'tileAsset':entry,'notes':r['notes'],'builtAt':dt.datetime.now(dt.timezone.utc).isoformat()}
+ if group=='Spotlight':result.update(spotlightSource=r['spotlightSource'],spotlightCheck=r['spotlightCheck'])
  say('Rendered '+group+' / '+title);return result
 
 def main():
@@ -179,7 +215,11 @@ def main():
  with cf.ThreadPoolExecutor(max_workers=args.workers) as pool:
   tasks=[pool.submit(render_record,r,client,chosen,curated,stage,previous_site) for r in prepared]
   for f in cf.as_completed(tasks):done.append(f.result())
- order={r['key']:i for i,r in enumerate(catalog)};done.sort(key=lambda r:order[r['key']]);manifest={'builtAt':dt.datetime.now(dt.timezone.utc).isoformat(),'tiles':done,'partialSmokeBuild':bool(args.only),'globallyDistinctStackPosters':sum(len(v) for v in chosen.values()),'notes':sorted({n for r in done for n in r['notes']})}
+ actual_stacks=[t for r in done for t in r.get('tileTitles',[])]
+ assert len(actual_stacks)==len({(t['type'],t['id']) for t in actual_stacks})==len({t['poster_path'] for t in actual_stacks}), 'Rendered or retained cover stacks must remain distinct'
+ order={r['key']:i for i,r in enumerate(catalog)};done.sort(key=lambda r:order[r['key']]);manifest={'builtAt':dt.datetime.now(dt.timezone.utc).isoformat(),'tiles':done,'partialSmokeBuild':bool(args.only),'globallyDistinctStackPosters':len(actual_stacks),'notes':sorted({n for r in done for n in r['notes']})}
+ from .spotlight import status as spotlight_status
+ manifest['spotlight']=spotlight_status(done)
  from .site import write_site
  write_site(stage,catalog,manifest,args.base_url,selected)
  assert all((stage/r[k]).is_file() for r in done for k in ['tile','wallpaper'])

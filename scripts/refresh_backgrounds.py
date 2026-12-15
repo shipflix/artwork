@@ -6,7 +6,8 @@ from app.build import ROOT,Client,prepare,render_background
 from PIL import Image
 site=Path(sys.argv[1]);manifest=json.loads((site/'manifest.json').read_text())
 catalog=json.loads((ROOT/'data/catalog.json').read_text())['folders']
-groups={'Spotlight','Film Collections','Actors','Legendary Directors'}
+# Rotating Spotlight tiles and wallpapers must only be refreshed as a pair.
+groups={'Film Collections','Actors','Legendary Directors'}
 previous={r['key']:r for r in manifest['tiles']}
 recipes=[r for r in catalog if r['category'] in groups and not (r['style']=='franchise' and previous[r['key']]['backgroundStyle'].startswith('cinematic backdrop'))]
 allowed={r['key']+'-background.webp' for r in recipes}

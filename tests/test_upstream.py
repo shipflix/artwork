@@ -87,11 +87,11 @@ class UpstreamUpdateTests(unittest.TestCase):
             site = Path(tmp)
             write_site(site, catalog, {'tiles': []}, 'https://shipflix.github.io/artwork', catalog)
             public = json.loads((site / 'catalogue.json').read_text())
-            self.assertEqual({r['key'] for r in public if r['isNew']}, keys)
+            self.assertEqual({r['key'] for r in public if r['isNew']}, keys | set(receipt.get('restoredFolderKeys', [])))
             full = json.loads((site / 'downloads/complete.json').read_text())
             recommended = json.loads((site / 'downloads/recommended.json').read_text())
-            self.assertEqual(len(full), 24)
-            self.assertEqual(sum(len(s['source']['group']['_0']['contentSources']) for s in full), 920)
+            self.assertEqual(len(full), 25)
+            self.assertEqual(sum(len(s['source']['group']['_0']['contentSources']) for s in full), 928)
             self.assertEqual(sum(len(s['source']['group']['_0']['contentSources']) for s in recommended), 163)
             for name in ('themes-subgenres', 'settings-worlds', 'cinematographers',
                          'film-composers', 'screenwriters', 'horror-vault'):

@@ -5,7 +5,7 @@ on:
       target:
         description: Artwork to refresh
         type: choice
-        options: [top-discover, for-you, anime, seasonal, catalogue-update]
+        options: [top-discover, for-you, anime, seasonal, catalogue-update, spotlight]
         default: top-discover
 permissions:
   contents: read
@@ -48,17 +48,22 @@ jobs:
               break
             fi
           done
-          test -n "$run_id" && test "$run_id" != null
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name github-pages --dir previous
-          mkdir _site
-          tar -xf previous/artifact.tar -C _site
+          if [ -n "$run_id" ]; then
+            gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name github-pages --dir previous
+            mkdir _site
+            tar -xf previous/artifact.tar -C _site
+          else
+            python3 scripts/download_published_site.py _site
+          fi
       - name: Replace only streaming tiles and verify preservation
         run: python3 scripts/publish_streaming_tiles.py _site
       - name: Refresh selected artwork
         env:
           TMDB_READ_TOKEN: ${{ secrets.TMDB_READ_TOKEN }}
         run: |
-          if [ '${{ inputs.target }}' = 'catalogue-update' ]; then
+          if [ '${{ inputs.target }}' = 'spotlight' ]; then
+            python -u scripts/publish_spotlight.py _site
+          elif [ '${{ inputs.target }}' = 'catalogue-update' ]; then
             python -u scripts/publish_catalogue_update.py _site
           elif [ '${{ inputs.target }}' = 'seasonal' ]; then
             python scripts/publish_seasonal.py _site

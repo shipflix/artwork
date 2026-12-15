@@ -5,7 +5,8 @@ ROOT=Path(__file__).resolve().parent.parent
 
 def write_site(site,catalog,manifest,base_url,selected):
  latest_path=ROOT/'data/catalogue-update.json'
- new_keys=set(json.loads(latest_path.read_text()).get('addedFolderKeys',[])) if latest_path.exists() else set()
+ latest=json.loads(latest_path.read_text()) if latest_path.exists() else {}
+ new_keys=set(latest.get('addedFolderKeys',[]))|set(latest.get('restoredFolderKeys',[]))
  hidden=set(json.loads((ROOT/'data/publication.json').read_text()).get('hiddenCategories',[]))
  selected=[r for r in selected if r['category'] not in hidden]
  # Keep retired artwork URLs available while removing shelves from public imports.
@@ -36,6 +37,7 @@ Use Append to add shelves; Overwrite replaces all existing shelves. Do not overw
 The complete default collection has {sum(len(s['source']['group']['_0']['contentSources']) for s in full)} folders. Large imports may exceed Strand - Media Hub's iCloud storage allowance alongside other app data; recommended and individual-category downloads are provided.
 For You uses generic public picks. Your own recommendations and server settings are never distributed.
 Artwork publishing is scheduled daily at the same image URLs so poster stacks and backgrounds reflect content changes. Strand - Media Hub does not currently refresh these images automatically. In the creator's testing, reimporting shelves picked up the new artwork. Reimporting is optional; back up first, as Append may create duplicates and Overwrite removes all existing shelves. We hope a future Strand update will support automatic image refresh, but there is no confirmed release date. Feature request: https://discord.com/channels/1476738927707557981/1561199292989968396
+Spotlight is optional. Its eight rotating TMDB lists are checked fresh on each daily artwork run; covers and backgrounds are generated together from the verified current list contents. Failed source checks or rendering retain the last verified artwork pair. Strand may cache list contents and images independently; artwork checks on GitHub cannot force an app refresh.
 A daily build does not necessarily change every image: anime character tiles rotate weekly through prepared artwork, while logos and curated scene tiles stay fixed; failed upstream lookups retain last-good artwork and appear in status.json.
 Films, artwork, logos and trademarks belong to their respective owners. Metadata and film images: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Original category organisation: Kaptain (https://kaptain.stream/). This is an independent project, not an official Kaptain (https://kaptain.stream/) or Strand - Media Hub release.
 '''

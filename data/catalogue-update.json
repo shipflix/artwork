@@ -144,5 +144,15 @@
     "horror-vault--classic-horror",
     "horror-vault--80s-90s-vhs-horror"
   ],
-  "preservedExistingFolders": 787
+  "preservedExistingFolders": 787,
+  "restoredFolderKeys": [
+    "spotlight--the-headliner",
+    "spotlight--the-visionary",
+    "spotlight--the-powerhouse",
+    "spotlight--the-saga",
+    "spotlight--the-cultural-pulse",
+    "spotlight--the-prestige-darling",
+    "spotlight--the-living-legend",
+    "spotlight--retro-rewind"
+  ]
 }

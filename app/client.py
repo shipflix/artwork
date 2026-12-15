@@ -24,13 +24,13 @@ class Client:
     if isinstance(exc,urllib.error.HTTPError) and exc.code in [400,401,403,404]:raise SourceUnavailable('Remote source refused the lookup') from exc
     if attempt==3:raise SourceUnavailable('Remote artwork source unavailable') from exc
     time.sleep(min(8,2**attempt))
- def api(self,endpoint,params=None):
+ def api(self,endpoint,params=None,refresh=False):
   params={k:v for k,v in (params or {}).items() if v is not None and v!=''};url='https://api.themoviedb.org/3/'+endpoint+'?'+urllib.parse.urlencode(params)
   # Date is part of the JSON cache key. Yesterday's responses cannot freeze today's build.
   key=base.digest(str(self.today)+'|'+url);path=self.cache/'api'/(key+'.json')
-  if path.exists():return json.loads(path.read_text())
+  if path.exists() and not refresh:return json.loads(path.read_text())
   if not self.token:raise SourceUnavailable('TMDB read token is required')
-  return json.loads(self.download(url,path,{'Authorization':'Bearer '+self.token}))
+  return json.loads(self.download(url,None if refresh else path,{'Authorization':'Bearer '+self.token}))
  def image(self,path,size='w500'):
   url=path if path.startswith('https://') else 'https://image.tmdb.org/t/p/'+size+path
   # Source assets must be public HTTPS URLs on known artwork hosts.
